@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tani · la voz de Talento9</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--lima:#c6ff2f;--negro:#0d0f0d;--crema:#f3efe6;--fondo:#f3f1ec;--gris:#a9a69e;--gris2:#7d7a73}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--fondo);color:var(--negro);display:flex;align-items:center;justify-content:center;padding:24px}
+  .card{width:100%;max-width:360px;background:var(--negro);border-radius:24px;padding:36px 28px 24px;text-align:center;color:var(--crema)}
+  .orb{width:112px;height:112px;margin:0 auto 22px;border-radius:50%;background:var(--lima);display:flex;align-items:center;justify-content:center;transition:transform .3s ease}
+  .bars{display:flex;gap:5px;align-items:center;height:40px}
+  .bars span{width:5px;border-radius:3px;background:var(--negro);height:10px;transition:height .25s ease}
+  .card[data-state="idle"] .bars span:nth-child(1),.card[data-state="idle"] .bars span:nth-child(5){height:12px}
+  .card[data-state="idle"] .bars span:nth-child(2),.card[data-state="idle"] .bars span:nth-child(4){height:22px}
+  .card[data-state="idle"] .bars span:nth-child(3){height:30px}
+  .card[data-state="speaking"] .bars span,.card[data-state="listening"] .bars span{transition:height .08s linear}
+  .card[data-state="connecting"] .orb{opacity:.7}
+  @keyframes habla{0%,100%{height:10px}50%{height:38px}}
+  @keyframes escucha{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+  h1{margin:0;font-family:Montserrat,Inter,sans-serif;font-weight:700;font-size:26px;letter-spacing:.2px}
+  .sub{margin:4px 0 18px;font-size:14px;color:var(--gris)}
+  .desc{margin:0 0 22px;font-size:15px;line-height:1.6}
+  .estado{min-height:22px;margin:0 0 14px;font-size:14px;color:var(--lima)}
+  .dice{min-height:0;margin:0 0 16px;font-size:14px;line-height:1.55;color:var(--crema);opacity:.85}
+  button{width:100%;border:0;border-radius:999px;padding:15px 0;font:500 16px Inter,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;transition:transform .1s ease}
+  button:active{transform:scale(.98)}
+  .btn-hablar{background:var(--lima);color:var(--negro)}
+  .btn-terminar{background:transparent;color:var(--crema);border:1px solid #3a3d3a}
+  button:focus-visible{outline:2px solid var(--lima);outline-offset:3px}
+  .pie{margin:18px 0 0;font-size:12px;color:var(--gris2)}
+  .error{color:#ff9a8a}
+  svg{width:18px;height:18px}
+</style>
+</head>
+<body>
+<main class="card" id="card" data-state="idle" aria-live="polite">
+  <div class="orb" aria-hidden="true"><div class="bars"><span></span><span></span><span></span><span></span><span></span></div></div>
+  <h1>Tani</h1>
+  <p class="sub">La voz de Talento9</p>
+  <p class="desc" id="desc">Te cuento cómo funciona la matriz Nine Box, cómo se evalúa a las personas y qué tiene el informe.</p>
+  <p class="estado" id="estado"></p>
+  <p class="dice" id="dice"></p>
+  <button class="btn-hablar" id="boton" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 17v4"/><path d="M8 21h8"/></svg>
+    <span id="botonTexto">Hablar con Tani</span>
+  </button>
+  <p class="pie">Voces creAtIve</p>
+</main>
+
+<script type="module">
+  const AGENT_ID = "agent_0101m8h87zqnfgxv79ya9ffcb3pr";
+  const card = document.getElementById("card");
+  const estado = document.getElementById("estado");
+  const dice = document.getElementById("dice");
+  const desc = document.getElementById("desc");
+  const boton = document.getElementById("boton");
+  const botonTexto = document.getElementById("botonTexto");
+  let conversation = null;
+  let Conversation = null;
+  const barras = [...document.querySelectorAll(".bars span")];
+  const pesos = [0.55, 0.85, 1, 0.8, 0.5];
+  let bucle = null;
+
+  function animar() {
+    if (!conversation) { bucle = null; return; }
+    let v = 0;
+    try {
+      v = card.dataset.state === "speaking" ? conversation.getOutputVolume() : conversation.getInputVolume();
+    } catch (e) { v = 0; }
+    const nivel = Math.min(1, Math.max(0, v * 2.2));
+    barras.forEach((b, i) => {
+      const jitter = 0.85 + Math.random() * 0.3;
+      b.style.height = Math.round(8 + nivel * 32 * pesos[i] * jitter) + "px";
+    });
+    bucle = requestAnimationFrame(animar);
+  }
+  function arrancarAnimacion() { if (!bucle) bucle = requestAnimationFrame(animar); }
+  function pararAnimacion() {
+    if (bucle) cancelAnimationFrame(bucle);
+    bucle = null;
+    barras.forEach((b) => (b.style.height = ""));
+  }
+
+  function setEstado(state, texto, esError) {
+    card.dataset.state = state;
+    estado.textContent = texto || "";
+    estado.classList.toggle("error", !!esError);
+  }
+  function modoIdle() {
+    conversation = null;
+    pararAnimacion();
+    boton.className = "btn-hablar";
+    botonTexto.textContent = "Hablar con Tani";
+    desc.hidden = false;
+  }
+  function modoCharla() {
+    boton.className = "btn-terminar";
+    botonTexto.textContent = "Terminar";
+    desc.hidden = true;
+  }
+
+  async function empezar() {
+    setEstado("connecting", "Conectando…");
+    boton.disabled = true;
+    try {
+      if (!Conversation) {
+        ({ Conversation } = await import("https://esm.sh/@elevenlabs/client@1.38.0"));
+      }
+      await navigator.mediaDevices.getUserMedia({ audio: true });
+      const opciones = {
+        agentId: AGENT_ID,
+        onConnect: () => { modoCharla(); setEstado("listening", "Te escucho"); setTimeout(arrancarAnimacion, 50); },
+        onDisconnect: () => { modoIdle(); setEstado("idle", "Gracias por hablar con Tani"); },
+        onModeChange: (m) => {
+          const modo = m && (m.mode || m);
+          if (modo === "speaking") setEstado("speaking", "Tani está hablando");
+          else setEstado("listening", "Te escucho");
+        },
+        onMessage: (m) => {
+          const quien = m && (m.source || m.role);
+          if (quien === "ai" || quien === "agent") dice.textContent = m.message || "";
+        },
+        onError: () => { setEstado(card.dataset.state, "Hubo un problema con la conexión. Probá de nuevo.", true); }
+      };
+      try {
+        conversation = await Conversation.startSession({ ...opciones, connectionType: "webrtc" });
+      } catch (primero) {
+        console.warn("WebRTC falló, pruebo WebSocket", primero);
+        conversation = await Conversation.startSession({ ...opciones, connectionType: "websocket" });
+      }
+      arrancarAnimacion();
+    } catch (e) {
+      modoIdle();
+      console.error(e);
+      const sinMic = e && (e.name === "NotAllowedError" || e.name === "SecurityError");
+      const detalle = e ? ((e.name || "Error") + ": " + (e.message || String(e))) : "";
+      setEstado("idle", sinMic ? "Necesito permiso para usar el micrófono. Habilitalo y probá de nuevo." : "No me pude conectar. Detalle técnico: " + detalle.slice(0, 160), true);
+    } finally {
+      boton.disabled = false;
+    }
+  }
+
+  async function terminar() {
+    if (conversation) { try { await conversation.endSession(); } catch (e) {} }
+    modoIdle();
+    setEstado("idle", "Gracias por hablar con Tani");
+  }
+
+  boton.addEventListener("click", () => { conversation ? terminar() : empezar(); });
+</script>
+</body>
+</html>
