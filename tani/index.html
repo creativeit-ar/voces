@@ -111,7 +111,9 @@
       if (!Conversation) {
         ({ Conversation } = await import("https://esm.sh/@elevenlabs/client@1.38.0"));
       }
-      await navigator.mediaDevices.getUserMedia({ audio: true });
+      // Solo pedimos permiso: cerramos este micrófono enseguida para que en el celular no queden dos abiertos a la vez.
+      const permiso = await navigator.mediaDevices.getUserMedia({ audio: true });
+      permiso.getTracks().forEach(t => t.stop());
       const opciones = {
         agentId: AGENT_ID,
         onConnect: () => { modoCharla(); setEstado("listening", "Te escucho"); setTimeout(arrancarAnimacion, 50); },
