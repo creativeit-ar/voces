@@ -129,7 +129,10 @@
         },
         onError: () => { setEstado(card.dataset.state, "Hubo un problema con la conexión. Probá de nuevo.", true); }
       };
-      try {
+      const modo = new URLSearchParams(location.search).get("modo");
+      if (modo === "ws") {
+        conversation = await Conversation.startSession({ ...opciones, connectionType: "websocket" });
+      } else try {
         conversation = await Conversation.startSession({ ...opciones, connectionType: "webrtc" });
       } catch (primero) {
         console.warn("WebRTC falló, pruebo WebSocket", primero);
